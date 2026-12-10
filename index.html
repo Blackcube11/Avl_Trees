@@ -1,0 +1,2523 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AVL Tree Interactive Presentation & Live Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Soft, slow, silky-smooth transitions for SVG nodes, circles, badges, and lines */
+    .tree-node-group {
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tree-node-circle {
+      transition: fill 0.95s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.95s ease-in-out, r 0.8s ease-in-out;
+    }
+    .tree-node-badge {
+      transition: fill 0.95s ease-in-out, opacity 0.85s ease-in-out;
+    }
+    .tree-edge {
+      transition: x1 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  y1 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  x2 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  y2 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  stroke 0.95s ease-in-out,
+                  opacity 0.85s ease-in-out;
+    }
+
+    /* Gentle slide crossfade and soft vertical drift */
+    @keyframes slideSoftReveal {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .slide-animate-in {
+      animation: slideSoftReveal 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Gentle log entry reveal */
+    @keyframes softFadeSlide {
+      0% {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .log-entry-soft {
+      animation: softFadeSlide 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Soft, slow breathing glow for imbalanced and pivot nodes */
+    @keyframes pulseImbalance {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45)); }
+      50% { filter: drop-shadow(0 0 15px rgba(239, 68, 68, 0.9)); }
+    }
+    .node-imbalanced {
+      animation: pulseImbalance 2.2s ease-in-out infinite;
+    }
+    @keyframes pulseHighlight {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(99, 102, 241, 0.45)); }
+      50% { filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.85)); }
+    }
+    .node-highlight {
+      animation: pulseHighlight 2.2s ease-in-out infinite;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-300 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Presentation & Tool Navigation Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logo & Title -->
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-500/25">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="2.5"></circle>
+              <circle cx="6" cy="14" r="2.5"></circle>
+              <circle cx="18" cy="14" r="2.5"></circle>
+              <circle cx="3" cy="20" r="2"></circle>
+              <circle cx="9" cy="20" r="2"></circle>
+              <path d="M10.5 7L7.5 12M13.5 7L16.5 12M5 16L3.5 18.5M7 16L8.5 18.5"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">AVL Tree Studio</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 hidden sm:block">Interactive Deck & Rotation Game</p>
+          </div>
+        </div>
+
+        <!-- Slide Step Tabs -->
+        <nav id="slideNav" class="flex items-center gap-1 overflow-x-auto py-1 max-w-full" aria-label="Presentation Slides">
+          <button data-slide="0" class="slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            1. Overview
+          </button>
+          <button data-slide="1" class="slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            2. Complexity
+          </button>
+          <button data-slide="2" class="slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            3. 4 Rotations
+          </button>
+          <button data-slide="3" class="slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            4. Live Balancer
+          </button>
+          <button data-slide="4" class="slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5">
+            <span>🎮</span>
+            <span>5. Rotation Game</span>
+          </button>
+          <button data-slide="5" class="slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            6. Real-World Uses
+          </button>
+        </nav>
+
+        <!-- Gamified XP HUD, Theme & Slide Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- XP & Streak Pill -->
+          <div id="xpHud" class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs font-mono">
+            <span class="font-bold text-amber-600 dark:text-amber-400" id="xpDisplay">0 XP</span>
+            <span class="text-slate-300 dark:text-slate-700">|</span>
+            <span class="font-bold text-indigo-600 dark:text-indigo-400" id="rankDisplay">Novice</span>
+          </div>
+
+          <!-- Sound Toggle -->
+          <button id="soundToggle" title="Toggle Game Sound Effects" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-slate-600 dark:text-slate-300">
+            <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="soundOffIcon" class="w-4 h-4 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+
+          <span id="slideCounter" class="hidden md:inline-block text-xs font-mono px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            1 / 6
+          </span>
+          <button id="themeToggle" title="Toggle Dark/Light Theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="sunIcon" class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"></circle>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="moonIcon" class="w-4 h-4 text-slate-700 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Presentation & Interactive Viewport -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 1: WHAT IS AN AVL TREE?                                         -->
+    <!-- ===================================================================== -->
+    <section id="slide-0" class="slide-panel flex-1 flex flex-col justify-between gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left Column: Core Concept & Balance Factor -->
+        <div class="lg:col-span-7 flex flex-col justify-between bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 mb-4">
+              <span>Slide 01</span>
+              <span>•</span>
+              <span>Fundamentals</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-3">
+              What is an <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">AVL Tree</span>?
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-5">
+              Invented in <strong>1962</strong> by Soviet mathematicians <strong>Georgy Adelson-Velsky</strong> and <strong>Evgenii Landis</strong>, an <strong>AVL Tree</strong> is the first ever <em>self-balancing Binary Search Tree (BST)</em>. In a standard BST, inserting sorted data degrades the tree into a skewed linked list (<code class="font-mono text-rose-500">O(n)</code> search). An AVL tree automatically restructures itself via rotations so its height stays strictly logarithmic.
+            </p>
+
+            <!-- Balance Factor Highlight Card -->
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-4 sm:p-5 mb-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">The Golden Rule: Balance Factor (BF)</span>
+                <span class="font-mono text-xs px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold">
+                  Valid: BF ∈ {-1, 0, +1}
+                </span>
+              </div>
+              <div class="font-mono text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 text-center">
+                BF(node) = Height(Left Subtree) − Height(Right Subtree)
+              </div>
+              <ul class="mt-3 space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span><strong>BF = 0:</strong> Left and right subtrees have equal height.</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span><strong>BF = +1 or -1:</strong> Subtrees differ by at most 1 level (still balanced).</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <span><strong>|BF| ≥ 2:</strong> Imbalance detected! Tree triggers an immediate rotation.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30">
+              <div class="text-xs text-slate-500 dark:text-slate-400">BST Property</div>
+              <div class="font-bold text-sm text-slate-800 dark:text-slate-100 mt-0.5">Left &lt; Root &lt; Right</div>
+            </div>
+            <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/30">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Max Height</div>
+              <div class="font-bold text-sm font-mono text-slate-800 dark:text-slate-100 mt-0.5">&lt; 1.44 log₂(n)</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Guaranteed Lookup</div>
+              <div class="font-bold text-sm font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">O(log n) Always</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Mini-Diagram -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">Interactive BF Inspector</h3>
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+                <button id="btnDemoBalanced" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all">
+                  Balanced AVL
+                </button>
+                <button id="btnDemoUnbalanced" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                  Skewed BST (Broken)
+                </button>
+              </div>
+            </div>
+            <p id="demoInspectorCaption" class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+              Every node's Balance Factor is within <code class="font-mono text-emerald-500">{-1, 0, +1}</code>. Click any node to inspect its left/right subtree heights.
+            </p>
+          </div>
+
+          <!-- SVG Mini Canvas -->
+          <div class="relative flex-1 min-h-[270px] rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex items-center justify-center overflow-hidden">
+            <svg id="slide1Svg" class="w-full h-full min-h-[270px]" viewBox="0 0 400 280"></svg>
+          </div>
+
+          <!-- Selected Node Readout & Mini Quest -->
+          <div id="slide1NodeDetail" class="mt-3 p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+            <span class="font-medium text-slate-600 dark:text-slate-300">🎯 <strong>Mini-Quest:</strong> Switch to "Skewed BST" &amp; click the broken root (+25 XP)</span>
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">Height(null) = 0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 2: TIME & SPACE COMPLEXITY ANALYSIS                             -->
+    <!-- ===================================================================== -->
+    <section id="slide-1" class="slide-panel hidden flex-1 flex flex-col justify-between gap-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 mb-3">
+              <span>Slide 02</span>
+              <span>•</span>
+              <span>Asymptotic Complexity</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Time & Space Complexity Analysis</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">
+              Because an AVL tree enforces <code class="font-mono text-indigo-500">|BF| ≤ 1</code> after every mutation, the tree height never degrades to <code class="font-mono">O(n)</code>, guaranteeing logarithmic performance even in the worst case.
+            </p>
+          </div>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 mb-6">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3.5 px-4 font-bold">Operation / Metric</th>
+                <th class="py-3.5 px-4 font-bold text-indigo-600 dark:text-indigo-400">AVL Tree (Average)</th>
+                <th class="py-3.5 px-4 font-bold text-emerald-600 dark:text-emerald-400">AVL Tree (Worst Case)</th>
+                <th class="py-3.5 px-4 font-bold text-rose-600 dark:text-rose-400">Unbalanced BST (Worst)</th>
+                <th class="py-3.5 px-4 font-bold text-purple-600 dark:text-purple-400">Red-Black Tree (Worst)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="py-3.5 px-4 font-sans font-semibold text-slate-800 dark:text-slate-200">Search / Lookup</td>
+                <td class="py-3.5 px-4 text-indigo-600 dark:text-indigo-400 font-bold">O(log n)</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold">O(log n)</span></td>
+                <td class="py-3.5 px-4 text-rose-500 font-bold">O(n)</td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">O(log n)</td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="py-3.5 px-4 font-sans font-semibold text-slate-800 dark:text-slate-200">Insertion</td>
+                <td class="py-3.5 px-4 text-indigo-600 dark:text-indigo-400 font-bold">O(log n)</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold">O(log n)</span> <span class="font-sans text-[11px] text-slate-400">(≤ 2 rotations)</span></td>
+                <td class="py-3.5 px-4 text-rose-500 font-bold">O(n)</td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">O(log n) <span class="font-sans text-[11px] text-slate-400">(≤ 2 rotations)</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="py-3.5 px-4 font-sans font-semibold text-slate-800 dark:text-slate-200">Deletion</td>
+                <td class="py-3.5 px-4 text-indigo-600 dark:text-indigo-400 font-bold">O(log n)</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold">O(log n)</span> <span class="font-sans text-[11px] text-slate-400">(O(log n) rotations)</span></td>
+                <td class="py-3.5 px-4 text-rose-500 font-bold">O(n)</td>
+                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">O(log n) <span class="font-sans text-[11px] text-slate-400">(≤ 3 rotations)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mathematical Proof & Trade-Off Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <h3 class="font-bold text-sm text-indigo-600 dark:text-indigo-400 mb-1.5">Why is Height O(log n)?</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              The minimum nodes <code class="font-mono">N(h)</code> in an AVL tree of height <code class="font-mono">h</code> follows the Fibonacci recurrence: <code class="font-mono">N(h) = 1 + N(h-1) + N(h-2) ≈ φʰ / √5</code>. Solving for <code class="font-mono">h</code> yields <code class="font-mono">h &lt; 1.4404 log₂(n + 2)</code>.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <h3 class="font-bold text-sm text-emerald-600 dark:text-emerald-400 mb-1.5">Constant-Time Rotations</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Each single or double rotation only reassigns <strong>3 to 5 pointers</strong> and recalculates node heights—taking strictly <code class="font-mono">O(1)</code> time regardless of how many millions of nodes exist in the tree.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <h3 class="font-bold text-sm text-purple-600 dark:text-purple-400 mb-1.5">AVL vs. Red-Black Trade-off</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              AVL trees are <strong>more rigidly balanced</strong> (<code class="font-mono">1.44 log n</code> vs <code class="font-mono">2 log n</code>), making <strong>searches ~20-30% faster</strong>. Red-Black trees perform fewer rotations on heavy write workloads.
+            </p>
+          </div>
+        </div>
+
+        <!-- Interactive Complexity Speed Simulator -->
+        <div class="mt-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-emerald-50/80 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-emerald-950/30 border border-indigo-200/80 dark:border-indigo-800/60">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Interactive Benchmark Simulator (+20 XP)</span>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Drag Dataset Size (<code class="font-mono">n</code>) to Race Search Operations</h3>
+            </div>
+            <span id="simNDisplay" class="font-mono text-sm font-extrabold px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400">
+              n = 1,000,000 nodes
+            </span>
+          </div>
+
+          <input id="complexitySlider" type="range" min="10" max="10000000" step="10" value="1000000" class="w-full accent-indigo-600 cursor-pointer mb-4" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-800/60">
+              <div class="flex items-center justify-between font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">
+                <span>AVL Tree Worst-Case Hops (&lt; 1.44 log₂ n)</span>
+                <span id="avlOpsCount" class="font-mono text-sm">29 hops</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="avlOpsBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 3%;"></div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-rose-200 dark:border-rose-800/60">
+              <div class="flex items-center justify-between font-bold text-rose-600 dark:text-rose-400 mb-1.5">
+                <span>Skewed BST Worst-Case Hops (O(n))</span>
+                <span id="bstOpsCount" class="font-mono text-sm">1,000,000 hops</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="bstOpsBar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 3: THE 4 AVL ROTATIONS (INTERACTIVE STEP-BY-STEP)               -->
+    <!-- ===================================================================== -->
+    <section id="slide-2" class="slide-panel hidden flex-1 flex flex-col justify-between gap-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm flex-1 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 mb-2">
+              <span>Slide 03</span>
+              <span>•</span>
+              <span>Rebalancing Mechanics</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">The 4 AVL Tree Rotations</h2>
+          </div>
+
+          <!-- Rotation Case Selector Tabs -->
+          <div class="grid grid-cols-2 sm:flex gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl">
+            <button data-rot="LL" class="rot-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all">
+              1. LL (Right)
+            </button>
+            <button data-rot="RR" class="rot-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all">
+              2. RR (Left)
+            </button>
+            <button data-rot="LR" class="rot-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all">
+              3. LR (Left-Right)
+            </button>
+            <button data-rot="RL" class="rot-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all">
+              4. RL (Right-Left)
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Rotation Stage -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 items-stretch">
+          <!-- Left: Explanation & Step Controls -->
+          <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/80 p-5">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span id="rotBadge" class="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                  BF(Root) = +2, BF(Left) = +1
+                </span>
+                <span id="rotTypeTag" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                  Single Rotation
+                </span>
+              </div>
+              <h3 id="rotTitle" class="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                LL Case → Right Rotation
+              </h3>
+              <p id="rotDesc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                Occurs when a node is inserted into the <strong>left subtree of the left child</strong>. The tree is left-heavy. We perform a single <strong>Right Rotation</strong> around the unbalanced ancestor.
+              </p>
+
+              <!-- Step-by-Step Progress List -->
+              <div id="rotStepsList" class="space-y-2 mb-5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Interactive Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
+              <button id="btnRotStep" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-500/20 transition-all duration-300 flex items-center justify-center gap-2">
+                <span>Step Forward</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+              <button id="btnRotAuto" class="py-2.5 px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all duration-300 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span id="btnRotAutoLabel">Play Slow</span>
+              </button>
+              <button id="btnRotReset" class="py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm transition-all duration-300">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Animated SVG Tree Diagram -->
+          <div class="lg:col-span-7 flex flex-col bg-slate-50 dark:bg-slate-950/70 rounded-xl border border-slate-200 dark:border-slate-800 p-4 relative min-h-[320px]">
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2 px-1">
+              <span id="rotStageStatus" class="font-semibold text-amber-600 dark:text-amber-400 transition-colors duration-500">State 0: Imbalanced Tree</span>
+              <span class="font-mono">Format: Value (BF)</span>
+            </div>
+            <div class="flex-1 flex items-center justify-center">
+              <svg id="rotationSvg" class="w-full h-full min-h-[290px]" viewBox="0 0 520 310">
+                <g id="rotationEdgesLayer"></g>
+                <g id="rotationNodesLayer"></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 4: LIVE INTERACTIVE AVL STRING & NUMBER BALANCER                -->
+    <!-- ===================================================================== -->
+    <section id="slide-3" class="slide-panel hidden flex-1 flex flex-col gap-4">
+      <!-- Top Control Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                LIVE SANDBOX
+              </span>
+              <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">On-the-Spot String & Value AVL Balancer</h2>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Type any word/string (e.g. <code class="font-mono text-indigo-500">ALGORITHM</code>) or comma-separated numbers. Watch each character glide smoothly and trigger gentle AVL rotations!
+            </p>
+          </div>
+
+          <!-- Quick Presets & Animation Speed Selector -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-400 mr-0.5">Presets:</span>
+              <button data-preset="CHERRY" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-950 dark:text-slate-300 dark:hover:text-indigo-300 transition-colors duration-300">
+                "CHERRY"
+              </button>
+              <button data-preset="ALGORITHM" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-950 dark:text-slate-300 dark:hover:text-indigo-300 transition-colors duration-300">
+                "ALGORITHM"
+              </button>
+              <button data-preset="ABCDEFG" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-950 dark:text-slate-300 dark:hover:text-indigo-300 transition-colors duration-300">
+                "ABCDEFG"
+              </button>
+              <button data-preset="30, 20, 40, 10, 25, 5" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-950 dark:text-slate-300 dark:hover:text-indigo-300 transition-colors duration-300">
+                Numbers
+              </button>
+            </div>
+
+            <!-- Pace Control -->
+            <div class="flex items-center gap-1.5 pl-1 border-l border-slate-200 dark:border-slate-700">
+              <label for="playbackSpeedSelect" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pace:</label>
+              <select id="playbackSpeedSelect" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+                <option value="3200">Very Slow (3.2s)</option>
+                <option value="2400" selected>Soft Presentation (2.4s)</option>
+                <option value="1600">Moderate (1.6s)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input & Action Controls -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <!-- String / Sequence Input -->
+          <div class="md:col-span-5 flex gap-2">
+            <input
+              id="avlSequenceInput"
+              type="text"
+              value="MANGO"
+              placeholder="Enter string (e.g. PYTHON) or 10, 20, 30..."
+              class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+            />
+            <button id="btnLoadSequence" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shadow-sm transition-colors duration-300">
+              Load & Queue
+            </button>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="md:col-span-4 flex items-center gap-2">
+            <button id="btnNextStep" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors duration-300 flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+              <span>Next Step</span>
+            </button>
+            <button id="btnAutoPlay" class="flex-1 py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors duration-300 flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span id="autoPlayLabel">Auto Balance</span>
+            </button>
+            <button id="btnClearTree" class="py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors duration-300">
+              Clear
+            </button>
+          </div>
+
+          <!-- Single Node Insert / Delete -->
+          <div class="md:col-span-3 flex gap-1.5">
+            <input
+              id="singleNodeInput"
+              type="text"
+              maxlength="8"
+              placeholder="Char/Num"
+              class="w-full min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+            />
+            <button id="btnInsertSingle" title="Insert single value" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold transition-colors duration-300">
+              +Add
+            </button>
+            <button id="btnDeleteSingle" title="Delete single value" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors duration-300">
+              -Del
+            </button>
+          </div>
+        </div>
+
+        <!-- Character Queue Strip -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 overflow-x-auto py-1">
+            <span class="font-semibold text-slate-500 dark:text-slate-400 shrink-0">Input Queue:</span>
+            <div id="tokenQueueStrip" class="flex items-center gap-1.5">
+              <!-- Tokens rendered dynamically -->
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0 font-mono text-[11px]">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Balanced (BF ∈ {-1,0,1})</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Imbalanced (|BF| &gt; 1)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Canvas + Live Execution Narration -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-[400px]">
+        <!-- SVG Live Tree Viewport -->
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col relative overflow-hidden shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 z-10">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Live AVL Tree</span>
+              <span id="treeStatsBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Nodes: 0 | Height: 0
+              </span>
+            </div>
+            <div id="inOrderOutput" class="text-xs font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
+              In-Order (Sorted): []
+            </div>
+          </div>
+
+          <div class="flex-1 w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800/80 flex items-center justify-center relative overflow-hidden min-h-[340px]">
+            <svg id="liveAvlSvg" class="w-full h-full min-h-[340px]" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid meet">
+              <g id="liveEdgesLayer"></g>
+              <g id="liveNodesLayer"></g>
+            </svg>
+            <div id="emptyTreePrompt" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none transition-opacity duration-700">
+              <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tree is empty</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Click <strong>Next Step</strong> or <strong>Auto Balance</strong> to build & balance the AVL tree!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Rotation Explainer & Log -->
+        <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between shadow-sm">
+          <div class="flex flex-col h-full">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Rotation & Balance Log
+              </h3>
+              <span id="rotationCountBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">
+                Rotations: 0
+              </span>
+            </div>
+
+            <!-- Current Step Highlight Card -->
+            <div id="currentActionBanner" class="p-3.5 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 mb-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-0.5">Current Operation</div>
+              <p id="currentActionText" class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug">
+                Ready! Sequence <span class="font-mono font-bold">"MANGO"</span> is queued. Press <strong>Next Step</strong> to insert <span class="font-mono font-bold">'M'</span>.
+              </p>
+            </div>
+
+            <!-- Scrollable History Log -->
+            <div id="operationLogList" class="flex-1 overflow-y-auto space-y-2 max-h-[260px] pr-1 text-xs">
+              <!-- Log entries injected here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 5: INTERACTIVE AVL ROTATION ARENA GAME                          -->
+    <!-- ===================================================================== -->
+    <section id="slide-4" class="slide-panel hidden flex-1 flex flex-col gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex-1 flex flex-col">
+        <!-- Game Top HUD -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                INTERACTIVE CHALLENGE
+              </span>
+              <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight">AVL Rotation Rescue Arena</h2>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Incoming string characters are breaking the tree! Inspect the <span class="text-rose-500 font-semibold">red imbalanced node</span> and choose the exact rotation to restore balance.
+            </p>
+          </div>
+
+          <!-- Score / Streak / Level Indicators -->
+          <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+            <div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <span class="text-slate-500 dark:text-slate-400">Round:</span>
+              <span id="gameRoundText" class="font-bold text-slate-900 dark:text-white">1 / 6</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70">
+              <span class="text-emerald-700 dark:text-emerald-400">Score:</span>
+              <span id="gameScoreText" class="font-bold text-emerald-700 dark:text-emerald-300">0</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70">
+              <span class="text-amber-700 dark:text-amber-400">Streak:</span>
+              <span id="gameStreakText" class="font-bold text-amber-600 dark:text-amber-300">0 🔥</span>
+            </div>
+            <button id="btnRestartGame" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-sans font-semibold transition-all shadow-sm">
+              New Challenge
+            </button>
+          </div>
+        </div>
+
+        <!-- Game Main Arena Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5 flex-1 items-stretch">
+          <!-- Left: Live Broken Tree SVG -->
+          <div class="lg:col-span-7 flex flex-col bg-slate-50 dark:bg-slate-950/80 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 relative min-h-[320px]">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span id="gamePromptHeader" class="font-bold text-indigo-600 dark:text-indigo-400">
+                Word: "MANGO" — Inserted 'G' → Imbalance Detected!
+              </span>
+              <span class="font-mono text-slate-400">Click rotation on right →</span>
+            </div>
+            <div class="flex-1 flex items-center justify-center">
+              <svg id="gameArenaSvg" class="w-full h-full min-h-[280px]" viewBox="0 0 540 310">
+                <g id="gameEdgesLayer"></g>
+                <g id="gameNodesLayer"></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Right: Rotation Action Deck & Feedback -->
+          <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Choose Balancing Move</span>
+                <button id="btnGameHint" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  Need a Hint?
+                </button>
+              </div>
+
+              <div id="gameHintBox" class="hidden mb-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-200">
+                Hint text appears here.
+              </div>
+
+              <!-- 4 Tactile Rotation Choice Buttons -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2" id="gameChoicesGrid">
+                <button data-choice="LL" class="game-choice-btn group p-3.5 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 text-left transition-all duration-300 shadow-sm hover:-translate-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-extrabold text-sm text-indigo-600 dark:text-indigo-400">LL Case</span>
+                    <span class="text-base">↻</span>
+                  </div>
+                  <div class="font-bold text-xs text-slate-800 dark:text-slate-100 mt-1">Single Right Rotation</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Left-heavy straight line</div>
+                </button>
+
+                <button data-choice="RR" class="game-choice-btn group p-3.5 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 text-left transition-all duration-300 shadow-sm hover:-translate-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-extrabold text-sm text-purple-600 dark:text-purple-400">RR Case</span>
+                    <span class="text-base">↺</span>
+                  </div>
+                  <div class="font-bold text-xs text-slate-800 dark:text-slate-100 mt-1">Single Left Rotation</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Right-heavy straight line</div>
+                </button>
+
+                <button data-choice="LR" class="game-choice-btn group p-3.5 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 text-left transition-all duration-300 shadow-sm hover:-translate-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-extrabold text-sm text-emerald-600 dark:text-emerald-400">LR Case</span>
+                    <span class="text-base">↺ ↻</span>
+                  </div>
+                  <div class="font-bold text-xs text-slate-800 dark:text-slate-100 mt-1">Left-Right Rotation</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Left-then-Right zig-zag</div>
+                </button>
+
+                <button data-choice="RL" class="game-choice-btn group p-3.5 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 text-left transition-all duration-300 shadow-sm hover:-translate-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-extrabold text-sm text-amber-600 dark:text-amber-400">RL Case</span>
+                    <span class="text-base">↻ ↺</span>
+                  </div>
+                  <div class="font-bold text-xs text-slate-800 dark:text-slate-100 mt-1">Right-Left Rotation</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Right-then-Left zig-zag</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Feedback & Next Round Action -->
+            <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div id="gameFeedbackBanner" class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
+                Examine the red node's Balance Factor and the path to the newly inserted node, then pick the matching rotation!
+              </div>
+              <button id="btnGameNextRound" disabled class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm shadow-md transition-all duration-300">
+                Next Challenge →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 6: REAL-LIFE APPLICATIONS                                       -->
+    <!-- ===================================================================== -->
+    <section id="slide-5" class="slide-panel hidden flex-1 flex flex-col justify-between gap-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 mb-3">
+          <span>Slide 06</span>
+          <span>•</span>
+          <span>Industry & Production Systems</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Real-Life Applications of AVL Trees</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 max-w-3xl mb-6">
+          Whenever software demands <strong>ultra-fast, predictable lookups</strong> on dynamically changing sorted data—especially in read-heavy workloads—AVL trees outperform hash tables (which lack sorted range queries) and Red-Black trees (which allow deeper paths).
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Card 1: In-Memory Databases -->
+          <div class="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 hover:border-indigo-500/60 transition-all">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">1. In-Memory Database Indexing</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  Read-heavy OLAP & in-memory database engines use AVL trees for primary/secondary indexes. Because the tree height is strictly minimal (<code class="font-mono text-indigo-500">&lt; 1.44 log₂ n</code>), <code class="font-mono">SELECT</code> point lookups and <code class="font-mono">BETWEEN</code> range scans execute with minimal pointer hops.
+                </p>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Range Queries O(log n + k)</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Read-Optimized</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Compilers & Symbol Tables -->
+          <div class="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 hover:border-purple-500/60 transition-all">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">2. Compilers & Symbol Tables</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  During lexical analysis and parsing, compilers store variable names, function signatures, and scope metadata in symbol tables. AVL trees allow rapid lexicographical identifier resolution and deterministic memory footprint without hash collisions.
+                </p>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Lexicographical Keys</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Zero Hash Collisions</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: OS Memory & Kernel Scheduling -->
+          <div class="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/60 transition-all">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">3. OS Virtual Memory & Heap Allocators</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  Operating system kernels (such as Windows NT's Virtual Address Descriptors and real-time embedded RTOS allocators) use AVL trees to index free memory blocks by size/address, finding the exact "best-fit" block in <code class="font-mono text-emerald-500">O(log n)</code> time.
+                </p>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Best-Fit Allocation</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Hard Real-Time Bounds</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Networking & Gaming Leaderboards -->
+          <div class="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 hover:border-amber-500/60 transition-all">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">4. IP Routing & Live Leaderboards</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  High-throughput network routers use balanced trees for longest-prefix IP matching and firewall rule lookups, while multiplayer game engines augment AVL trees with subtree sizes to compute live player ranks (<code class="font-mono text-amber-500">Order Statistics</code>) in <code class="font-mono">O(log n)</code>.
+                </p>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Order Statistics</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Sub-millisecond Lookups</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Presentation Footer Controls -->
+    <footer class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <button id="prevSlideBtn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:pointer-events-none transition-all flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Previous</span>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2">
+        <span>Tip: Use</span>
+        <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[11px]">←</kbd>
+        <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[11px]">→</kbd>
+        <span>arrow keys to navigate slides</span>
+      </div>
+
+      <button id="nextSlideBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm disabled:opacity-40 disabled:pointer-events-none transition-all flex items-center gap-1.5">
+        <span>Next Slide</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. PRESENTATION NAVIGATION, GAMIFICATION XP & SOUND EFFECTS
+    // =========================================================================
+    let currentSlide = 0;
+    const totalSlides = 6;
+    let userXP = 0;
+    let soundEnabled = true;
+    const completedQuests = new Set();
+
+    // Synthesized soft Web Audio API chimes (zero external audio URLs)
+    function playTone(type = 'click') {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.18); // G5
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'error') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(165, now + 0.22);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === 'rotate') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(392, now);
+          osc.frequency.exponentialRampToValueAtTime(587.33, now + 0.25);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (e) {
+        // Ignore audio context restrictions if blocked
+      }
+    }
+
+    function awardXP(amount, questId = null) {
+      if (questId) {
+        if (completedQuests.has(questId)) return;
+        completedQuests.add(questId);
+      }
+      userXP += amount;
+      document.getElementById('xpDisplay').textContent = `${userXP} XP`;
+      const rank = userXP >= 300 ? 'AVL Architect' : userXP >= 150 ? 'Tree Guardian' : userXP >= 50 ? 'Balancer' : 'Novice';
+      document.getElementById('rankDisplay').textContent = rank;
+
+      const hud = document.getElementById('xpHud');
+      hud.classList.add('scale-105', 'ring-2', 'ring-amber-400');
+      setTimeout(() => hud.classList.remove('scale-105', 'ring-2', 'ring-amber-400'), 550);
+    }
+
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+      if (soundEnabled) playTone('click');
+    });
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+      currentSlide = index;
+
+      // Show/Hide slide sections with gentle soft crossfade & drift
+      document.querySelectorAll('.slide-panel').forEach((panel, idx) => {
+        if (idx === currentSlide) {
+          panel.classList.remove('hidden', 'slide-animate-in');
+          void panel.offsetWidth; // trigger reflow for smooth restart
+          panel.classList.add('slide-animate-in');
+        } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('slide-animate-in');
+        }
+      });
+
+      // Update active nav tab styles
+      document.querySelectorAll('.slide-tab').forEach((tab, idx) => {
+        if (idx === currentSlide) {
+          tab.className = 'slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-300 bg-indigo-600 text-white shadow-sm flex items-center gap-1.5';
+        } else {
+          tab.className = 'slide-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-300 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5';
+        }
+      });
+
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+      document.getElementById('prevSlideBtn').disabled = currentSlide === 0;
+      document.getElementById('nextSlideBtn').disabled = currentSlide === totalSlides - 1;
+      playTone('click');
+    }
+
+    // Slide 2 Interactive Complexity Slider
+    const complexitySlider = document.getElementById('complexitySlider');
+    if (complexitySlider) {
+      complexitySlider.addEventListener('input', (e) => {
+        const n = Number(e.target.value);
+        const avlHops = Math.max(1, Math.ceil(1.44 * Math.log2(n + 2)));
+        document.getElementById('simNDisplay').textContent = `n = ${n.toLocaleString()} nodes`;
+        document.getElementById('avlOpsCount').textContent = `${avlHops} hops`;
+        document.getElementById('bstOpsCount').textContent = `${n.toLocaleString()} hops`;
+
+        const bstPct = Math.min(100, Math.max(4, (n / 10000000) * 100));
+        const avlPct = Math.min(100, Math.max(2, (avlHops / 35) * 18));
+        document.getElementById('bstOpsBar').style.width = `${bstPct}%`;
+        document.getElementById('avlOpsBar').style.width = `${avlPct}%`;
+        awardXP(20, 'slide2_slider');
+      });
+    }
+
+    document.querySelectorAll('.slide-tab').forEach((tab) => {
+      tab.addEventListener('click', () => goToSlide(Number(tab.dataset.slide)));
+    });
+
+    document.getElementById('prevSlideBtn').addEventListener('click', () => goToSlide(currentSlide - 1));
+    document.getElementById('nextSlideBtn').addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    // Keyboard navigation (skip when typing inside inputs)
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight') goToSlide(currentSlide + 1);
+      if (e.key === 'ArrowLeft') goToSlide(currentSlide - 1);
+    });
+
+    // Dark / Light Theme Toggle
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      renderSlide1Demo(slide1Mode);
+      renderRotationDiagram();
+      renderLiveAvlTree();
+    });
+
+    // =========================================================================
+    // 2. SLIDE 1: INTERACTIVE BALANCE FACTOR INSPECTOR
+    // =========================================================================
+    let slide1Mode = 'balanced';
+
+    const slide1Trees = {
+      balanced: {
+        nodes: [
+          { id: '30', val: '30', x: 200, y: 48, hL: 2, hR: 2, bf: 0 },
+          { id: '20', val: '20', x: 115, y: 130, hL: 1, hR: 1, bf: 0 },
+          { id: '40', val: '40', x: 285, y: 130, hL: 0, hR: 1, bf: -1 },
+          { id: '10', val: '10', x: 70, y: 215, hL: 0, hR: 0, bf: 0 },
+          { id: '25', val: '25', x: 160, y: 215, hL: 0, hR: 0, bf: 0 },
+          { id: '50', val: '50', x: 330, y: 215, hL: 0, hR: 0, bf: 0 },
+        ],
+        edges: [
+          ['30', '20'], ['30', '40'],
+          ['20', '10'], ['20', '25'],
+          ['40', '50']
+        ]
+      },
+      unbalanced: {
+        nodes: [
+          { id: '40', val: '40', x: 280, y: 45, hL: 3, hR: 0, bf: 3 },
+          { id: '30', val: '30', x: 210, y: 115, hL: 2, hR: 0, bf: 2 },
+          { id: '20', val: '20', x: 140, y: 185, hL: 1, hR: 0, bf: 1 },
+          { id: '10', val: '10', x: 75, y: 245, hL: 0, hR: 0, bf: 0 },
+        ],
+        edges: [
+          ['40', '30'], ['30', '20'], ['20', '10']
+        ]
+      }
+    };
+
+    function renderSlide1Demo(mode) {
+      slide1Mode = mode;
+      const svg = document.getElementById('slide1Svg');
+      const data = slide1Trees[mode];
+      const isDark = document.documentElement.classList.contains('dark');
+
+      const btnBal = document.getElementById('btnDemoBalanced');
+      const btnUnbal = document.getElementById('btnDemoUnbalanced');
+      const caption = document.getElementById('demoInspectorCaption');
+
+      if (mode === 'balanced') {
+        btnBal.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all duration-300';
+        btnUnbal.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all duration-300';
+        caption.innerHTML = 'Every node\'s Balance Factor is within <code class="font-mono text-emerald-500">{-1, 0, +1}</code>. Click any node to inspect its left/right subtree heights.';
+      } else {
+        btnUnbal.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-300 shadow-sm transition-all duration-300';
+        btnBal.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all duration-300';
+        caption.innerHTML = 'Inserting <code class="font-mono">40 → 30 → 20 → 10</code> without rotations creates <code class="font-mono text-rose-500">BF = +3</code> and <code class="font-mono text-rose-500">+2</code> (O(n) worst-case).';
+      }
+
+      const edgeColor = isDark ? '#334155' : '#cbd5e1';
+      let html = '';
+
+      data.edges.forEach(([uId, vId]) => {
+        const u = data.nodes.find((n) => n.id === uId);
+        const v = data.nodes.find((n) => n.id === vId);
+        html += `<line class="tree-edge" x1="${u.x}" y1="${u.y}" x2="${v.x}" y2="${v.y}" stroke="${edgeColor}" stroke-width="2.5" />`;
+      });
+
+      data.nodes.forEach((n) => {
+        const isBad = Math.abs(n.bf) > 1;
+        const fill = isBad ? '#ef4444' : '#10b981';
+        const badgeBg = isBad ? '#fee2e2' : '#dcfce7';
+        const badgeText = isBad ? '#b91c1c' : '#15803d';
+        const bfStr = n.bf > 0 ? `+${n.bf}` : `${n.bf}`;
+
+        html += `
+          <g class="cursor-pointer tree-node-group ${isBad ? 'node-imbalanced' : ''}" data-node-id="${n.id}" transform="translate(${n.x}, ${n.y})">
+            <circle cx="0" cy="0" r="22" fill="${fill}" stroke="${isDark ? '#0f172a' : '#ffffff'}" stroke-width="3" />
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">${n.val}</text>
+            <rect x="14" y="-24" width="32" height="16" rx="6" fill="${badgeBg}" />
+            <text x="30" y="-13" text-anchor="middle" fill="${badgeText}" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10">BF:${bfStr}</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = html;
+
+      svg.querySelectorAll('[data-node-id]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const node = data.nodes.find((item) => item.id === el.dataset.nodeId);
+          const bfStr = node.bf > 0 ? `+${node.bf}` : `${node.bf}`;
+          const isBroken = Math.abs(node.bf) > 1;
+          if (isBroken) {
+            awardXP(25, 'slide1_broken_node');
+            playTone('success');
+          } else {
+            playTone('click');
+          }
+          const status = isBroken
+            ? `<span class="text-rose-500 font-bold">IMBALANCED! (+25 XP)</span>`
+            : `<span class="text-emerald-500 font-bold">BALANCED</span>`;
+          document.getElementById('slide1NodeDetail').innerHTML = `
+            <span>Node <strong class="font-mono">${node.val}</strong>: Height(L) = <strong>${node.hL}</strong>, Height(R) = <strong>${node.hR}</strong></span>
+            <span class="font-mono">BF = ${node.hL} − ${node.hR} = <strong>${bfStr}</strong> (${status})</span>
+          `;
+        });
+      });
+    }
+
+    document.getElementById('btnDemoBalanced').addEventListener('click', () => renderSlide1Demo('balanced'));
+    document.getElementById('btnDemoUnbalanced').addEventListener('click', () => renderSlide1Demo('unbalanced'));
+
+    // =========================================================================
+    // 3. SLIDE 3: INTERACTIVE 4 ROTATIONS STEP-BY-STEP VISUALIZER
+    // =========================================================================
+    let activeRotCase = 'LL';
+    let rotStepIndex = 0;
+    let rotAutoTimer = null;
+    let lastRenderedRotCase = null;
+
+    const rotationScenarios = {
+      LL: {
+        title: 'LL Case → Single Right Rotation',
+        badge: 'BF(30) = +2, BF(20) = +1',
+        type: 'Single Rotation',
+        desc: 'Triggered when a new node is inserted into the <strong>Left subtree of the Left child</strong>. Performing a single <strong>Right Rotation</strong> around node <code>30</code> promotes <code>20</code> to the root.',
+        steps: [
+          '1. Insert 10 into left subtree of 20 → Node 30 reaches BF = +2 (Imbalanced).',
+          '2. Rotate Right around 30: Node 20 becomes the new subtree root; 30 becomes 20\'s right child.'
+        ],
+        states: [
+          {
+            status: 'State 0: Imbalanced at Root (30 has BF = +2)',
+            nodes: [
+              { id: '30', val: '30', x: 320, y: 65, bf: '+2', bad: true },
+              { id: '20', val: '20', x: 230, y: 155, bf: '+1', highlight: true },
+              { id: '10', val: '10', x: 140, y: 245, bf: '0' },
+            ],
+            edges: [['30', '20'], ['20', '10']]
+          },
+          {
+            status: 'State 1: Balanced after Right Rotation!',
+            nodes: [
+              { id: '20', val: '20', x: 260, y: 80, bf: '0', highlight: true },
+              { id: '10', val: '10', x: 165, y: 190, bf: '0' },
+              { id: '30', val: '30', x: 355, y: 190, bf: '0' },
+            ],
+            edges: [['20', '10'], ['20', '30']]
+          }
+        ]
+      },
+      RR: {
+        title: 'RR Case → Single Left Rotation',
+        badge: 'BF(10) = -2, BF(20) = -1',
+        type: 'Single Rotation',
+        desc: 'Triggered when a new node is inserted into the <strong>Right subtree of the Right child</strong>. Performing a single <strong>Left Rotation</strong> around node <code>10</code> promotes <code>20</code> to the root.',
+        steps: [
+          '1. Insert 30 into right subtree of 20 → Node 10 reaches BF = -2 (Imbalanced).',
+          '2. Rotate Left around 10: Node 20 becomes the new subtree root; 10 becomes 20\'s left child.'
+        ],
+        states: [
+          {
+            status: 'State 0: Imbalanced at Root (10 has BF = -2)',
+            nodes: [
+              { id: '10', val: '10', x: 200, y: 65, bf: '-2', bad: true },
+              { id: '20', val: '20', x: 290, y: 155, bf: '-1', highlight: true },
+              { id: '30', val: '30', x: 380, y: 245, bf: '0' },
+            ],
+            edges: [['10', '20'], ['20', '30']]
+          },
+          {
+            status: 'State 1: Balanced after Left Rotation!',
+            nodes: [
+              { id: '20', val: '20', x: 260, y: 80, bf: '0', highlight: true },
+              { id: '10', val: '10', x: 165, y: 190, bf: '0' },
+              { id: '30', val: '30', x: 355, y: 190, bf: '0' },
+            ],
+            edges: [['20', '10'], ['20', '30']]
+          }
+        ]
+      },
+      LR: {
+        title: 'LR Case → Left-Right Double Rotation',
+        badge: 'BF(30) = +2, BF(10) = -1',
+        type: 'Double Rotation',
+        desc: 'Triggered when a node is inserted into the <strong>Right subtree of the Left child</strong> (a zig-zag). First rotate <strong>Left</strong> on the left child (<code>10</code>), then rotate <strong>Right</strong> on the root (<code>30</code>).',
+        steps: [
+          '1. Insert 20 as right child of 10 → Zig-zag imbalance (30 has BF = +2).',
+          '2. Step A (Left Rotation on 10): Straightens the zig-zag into an LL line (30 → 20 → 10).',
+          '3. Step B (Right Rotation on 30): Promotes 20 to root, restoring full balance!'
+        ],
+        states: [
+          {
+            status: 'State 0: Zig-Zag Imbalance (30 has BF = +2, 10 has BF = -1)',
+            nodes: [
+              { id: '30', val: '30', x: 310, y: 60, bf: '+2', bad: true },
+              { id: '10', val: '10', x: 195, y: 150, bf: '-1', highlight: true },
+              { id: '20', val: '20', x: 275, y: 240, bf: '0' },
+            ],
+            edges: [['30', '10'], ['10', '20']]
+          },
+          {
+            status: 'State 1: After Left Rotation on 10 (Converted to LL Case)',
+            nodes: [
+              { id: '30', val: '30', x: 320, y: 65, bf: '+2', bad: true },
+              { id: '20', val: '20', x: 230, y: 155, bf: '+1', highlight: true },
+              { id: '10', val: '10', x: 140, y: 245, bf: '0' },
+            ],
+            edges: [['30', '20'], ['20', '10']]
+          },
+          {
+            status: 'State 2: After Right Rotation on 30 (Fully Balanced!)',
+            nodes: [
+              { id: '20', val: '20', x: 260, y: 80, bf: '0', highlight: true },
+              { id: '10', val: '10', x: 165, y: 190, bf: '0' },
+              { id: '30', val: '30', x: 355, y: 190, bf: '0' },
+            ],
+            edges: [['20', '10'], ['20', '30']]
+          }
+        ]
+      },
+      RL: {
+        title: 'RL Case → Right-Left Double Rotation',
+        badge: 'BF(10) = -2, BF(30) = +1',
+        type: 'Double Rotation',
+        desc: 'Triggered when a node is inserted into the <strong>Left subtree of the Right child</strong> (a zig-zag). First rotate <strong>Right</strong> on the right child (<code>30</code>), then rotate <strong>Left</strong> on the root (<code>10</code>).',
+        steps: [
+          '1. Insert 20 as left child of 30 → Zig-zag imbalance (10 has BF = -2).',
+          '2. Step A (Right Rotation on 30): Straightens the zig-zag into an RR line (10 → 20 → 30).',
+          '3. Step B (Left Rotation on 10): Promotes 20 to root, restoring full balance!'
+        ],
+        states: [
+          {
+            status: 'State 0: Zig-Zag Imbalance (10 has BF = -2, 30 has BF = +1)',
+            nodes: [
+              { id: '10', val: '10', x: 210, y: 60, bf: '-2', bad: true },
+              { id: '30', val: '30', x: 325, y: 150, bf: '+1', highlight: true },
+              { id: '20', val: '20', x: 245, y: 240, bf: '0' },
+            ],
+            edges: [['10', '30'], ['30', '20']]
+          },
+          {
+            status: 'State 1: After Right Rotation on 30 (Converted to RR Case)',
+            nodes: [
+              { id: '10', val: '10', x: 200, y: 65, bf: '-2', bad: true },
+              { id: '20', val: '20', x: 290, y: 155, bf: '-1', highlight: true },
+              { id: '30', val: '30', x: 380, y: 245, bf: '0' },
+            ],
+            edges: [['10', '20'], ['20', '30']]
+          },
+          {
+            status: 'State 2: After Left Rotation on 10 (Fully Balanced!)',
+            nodes: [
+              { id: '20', val: '20', x: 260, y: 80, bf: '0', highlight: true },
+              { id: '10', val: '10', x: 165, y: 190, bf: '0' },
+              { id: '30', val: '30', x: 355, y: 190, bf: '0' },
+            ],
+            edges: [['20', '10'], ['20', '30']]
+          }
+        ]
+      }
+    };
+
+    function stopRotationAutoPlay() {
+      if (rotAutoTimer) {
+        clearInterval(rotAutoTimer);
+        rotAutoTimer = null;
+      }
+      const lbl = document.getElementById('btnRotAutoLabel');
+      if (lbl) lbl.textContent = 'Play Slow';
+    }
+
+    function toggleRotationAutoPlay() {
+      if (rotAutoTimer) {
+        stopRotationAutoPlay();
+        return;
+      }
+      const maxIdx = rotationScenarios[activeRotCase].states.length - 1;
+      if (rotStepIndex >= maxIdx) {
+        rotStepIndex = 0;
+        renderRotationDiagram();
+      }
+      document.getElementById('btnRotAutoLabel').textContent = 'Pause';
+      rotAutoTimer = setInterval(() => {
+        if (rotStepIndex < maxIdx) {
+          rotStepIndex++;
+          renderRotationDiagram();
+        } else {
+          stopRotationAutoPlay();
+        }
+      }, 1950);
+    }
+
+    function selectRotationCase(rotKey) {
+      stopRotationAutoPlay();
+      activeRotCase = rotKey;
+      rotStepIndex = 0;
+
+      document.querySelectorAll('.rot-tab').forEach((btn) => {
+        if (btn.dataset.rot === rotKey) {
+          btn.className = 'rot-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
+        } else {
+          btn.className = 'rot-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        }
+      });
+
+      renderRotationDiagram();
+    }
+
+    function renderRotationDiagram() {
+      const scenario = rotationScenarios[activeRotCase];
+      const state = scenario.states[rotStepIndex];
+      const isDark = document.documentElement.classList.contains('dark');
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      document.getElementById('rotTitle').textContent = scenario.title;
+      document.getElementById('rotBadge').textContent = scenario.badge;
+      document.getElementById('rotTypeTag').textContent = scenario.type;
+      document.getElementById('rotDesc').innerHTML = scenario.desc;
+      document.getElementById('rotStageStatus').textContent = state.status;
+
+      // Render step list
+      const stepsEl = document.getElementById('rotStepsList');
+      stepsEl.innerHTML = scenario.steps.map((stepText, idx) => {
+        const isCurrent = idx === rotStepIndex;
+        const isDone = idx < rotStepIndex;
+        return `
+          <div class="p-2.5 rounded-lg border text-xs transition-all duration-500 ${
+            isCurrent
+              ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 font-semibold text-slate-900 dark:text-white'
+              : isDone
+                ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/40 text-slate-500 dark:text-slate-400'
+                : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+          }">
+            ${stepText}
+          </div>
+        `;
+      }).join('');
+
+      // Button text
+      const btnStep = document.getElementById('btnRotStep');
+      if (rotStepIndex >= scenario.states.length - 1) {
+        btnStep.innerHTML = `<span>Balanced! (Replay)</span>`;
+        awardXP(15, `rot_${activeRotCase}`);
+      } else {
+        btnStep.innerHTML = `<span>Step Forward</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>`;
+      }
+
+      // Persistent keyed SVG rendering so nodes & edges glide smoothly across states
+      const edgesLayer = document.getElementById('rotationEdgesLayer');
+      const nodesLayer = document.getElementById('rotationNodesLayer');
+      const edgeColor = isDark ? '#475569' : '#cbd5e1';
+      const strokeBg = isDark ? '#0f172a' : '#ffffff';
+
+      if (lastRenderedRotCase !== activeRotCase) {
+        edgesLayer.innerHTML = '';
+        nodesLayer.innerHTML = '';
+        lastRenderedRotCase = activeRotCase;
+      }
+
+      // Update or create keyed edges (indexed by slot 0, 1 so lines smoothly morph endpoints)
+      state.edges.forEach(([uId, vId], idx) => {
+        const u = state.nodes.find((n) => n.id === uId);
+        const v = state.nodes.find((n) => n.id === vId);
+        if (!u || !v) return;
+
+        let lineEl = edgesLayer.querySelector(`[data-edge-idx="${idx}"]`);
+        if (!lineEl) {
+          lineEl = document.createElementNS(SVG_NS, 'line');
+          lineEl.setAttribute('data-edge-idx', idx);
+          lineEl.setAttribute('class', 'tree-edge');
+          lineEl.setAttribute('stroke-width', '3');
+          lineEl.setAttribute('stroke-linecap', 'round');
+          edgesLayer.appendChild(lineEl);
+        }
+        lineEl.setAttribute('x1', u.x);
+        lineEl.setAttribute('y1', u.y);
+        lineEl.setAttribute('x2', v.x);
+        lineEl.setAttribute('y2', v.y);
+        lineEl.setAttribute('stroke', edgeColor);
+      });
+
+      // Update or create keyed nodes by node.id so CSS transform smoothly glides them
+      state.nodes.forEach((n) => {
+        const fill = n.bad ? '#ef4444' : n.highlight ? '#6366f1' : '#10b981';
+        const animCls = n.bad ? 'node-imbalanced' : n.highlight ? 'node-highlight' : '';
+        const badgeBg = n.bad ? '#fee2e2' : '#dcfce7';
+        const badgeColor = n.bad ? '#b91c1c' : '#15803d';
+
+        let gEl = nodesLayer.querySelector(`[data-node-id="${n.id}"]`);
+        if (!gEl) {
+          gEl = document.createElementNS(SVG_NS, 'g');
+          gEl.setAttribute('data-node-id', n.id);
+          gEl.style.opacity = '0';
+          gEl.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+
+          gEl.innerHTML = `
+            <circle class="tree-node-circle" cx="0" cy="0" r="25" stroke-width="3" />
+            <text x="0" y="6" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="16">${n.val}</text>
+            <rect class="tree-node-badge" x="16" y="-26" width="34" height="18" rx="6" />
+            <text class="rot-bf-text" x="33" y="-14" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10"></text>
+          `;
+          nodesLayer.appendChild(gEl);
+
+          // Trigger soft fade-in on next frame
+          requestAnimationFrame(() => {
+            gEl.style.opacity = '1';
+          });
+        }
+
+        gEl.setAttribute('class', `tree-node-group ${animCls}`);
+        gEl.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+
+        const circle = gEl.querySelector('.tree-node-circle');
+        circle.setAttribute('fill', fill);
+        circle.setAttribute('stroke', strokeBg);
+
+        const badgeRect = gEl.querySelector('.tree-node-badge');
+        badgeRect.setAttribute('fill', badgeBg);
+
+        const bfText = gEl.querySelector('.rot-bf-text');
+        bfText.setAttribute('fill', badgeColor);
+        bfText.textContent = n.bf;
+      });
+    }
+
+    document.querySelectorAll('.rot-tab').forEach((btn) => {
+      btn.addEventListener('click', () => selectRotationCase(btn.dataset.rot));
+    });
+
+    document.getElementById('btnRotStep').addEventListener('click', () => {
+      stopRotationAutoPlay();
+      const maxIdx = rotationScenarios[activeRotCase].states.length - 1;
+      if (rotStepIndex < maxIdx) {
+        rotStepIndex++;
+      } else {
+        rotStepIndex = 0;
+      }
+      renderRotationDiagram();
+    });
+
+    document.getElementById('btnRotAuto').addEventListener('click', toggleRotationAutoPlay);
+
+    document.getElementById('btnRotReset').addEventListener('click', () => {
+      stopRotationAutoPlay();
+      rotStepIndex = 0;
+      renderRotationDiagram();
+    });
+
+    // =========================================================================
+    // 4. SLIDE 4: LIVE AVL TREE ENGINE (STRING & NUMBER BALANCER)
+    // =========================================================================
+    class AVLNode {
+      constructor(key, uid = null) {
+        this.key = key;
+        this.uid = uid || `${key}_${Math.random().toString(36).slice(2, 7)}`;
+        this.left = null;
+        this.right = null;
+        this.height = 1;
+      }
+    }
+
+    class LiveAVLTree {
+      constructor() {
+        this.root = null;
+        this.rotationCount = 0;
+      }
+
+      height(node) {
+        return node ? node.height : 0;
+      }
+
+      getBalance(node) {
+        return node ? this.height(node.left) - this.height(node.right) : 0;
+      }
+
+      updateHeight(node) {
+        if (node) {
+          node.height = 1 + Math.max(this.height(node.left), this.height(node.right));
+        }
+      }
+
+      // Compare helper supporting both numbers and strings
+      compare(a, b) {
+        if (typeof a === 'number' && typeof b === 'number') {
+          return a - b;
+        }
+        const strA = String(a);
+        const strB = String(b);
+        return strA.localeCompare(strB, undefined, { numeric: true, sensitivity: 'base' });
+      }
+
+      rotateRight(y) {
+        const x = y.left;
+        const T2 = x.right;
+
+        x.right = y;
+        y.left = T2;
+
+        this.updateHeight(y);
+        this.updateHeight(x);
+        return x;
+      }
+
+      rotateLeft(x) {
+        const y = x.right;
+        const T2 = y.left;
+
+        y.left = x;
+        x.right = T2;
+
+        this.updateHeight(x);
+        this.updateHeight(y);
+        return y;
+      }
+
+      // Insert with granular step snapshots for educational visualization
+      insertWithSnapshots(key, snapshots) {
+        let duplicateFound = false;
+
+        const insertRec = (node, val) => {
+          if (!node) {
+            return new AVLNode(val);
+          }
+
+          const cmp = this.compare(val, node.key);
+          if (cmp < 0) {
+            node.left = insertRec(node.left, val);
+          } else if (cmp > 0) {
+            node.right = insertRec(node.right, val);
+          } else {
+            duplicateFound = true;
+            return node;
+          }
+
+          this.updateHeight(node);
+          const balance = this.getBalance(node);
+
+          // Check for imbalance BEFORE performing rotation so user can see BF = +2 / -2
+          if (Math.abs(balance) > 1) {
+            let caseType = '';
+            if (balance > 1 && this.compare(val, node.left.key) < 0) caseType = 'LL';
+            else if (balance < -1 && this.compare(val, node.right.key) > 0) caseType = 'RR';
+            else if (balance > 1 && this.compare(val, node.left.key) > 0) caseType = 'LR';
+            else if (balance < -1 && this.compare(val, node.right.key) < 0) caseType = 'RL';
+
+            // Capture snapshot of imbalanced state
+            snapshots.push({
+              tree: this.cloneTree(this.root),
+              imbalancedKey: node.key,
+              highlightKey: val,
+              type: 'imbalance',
+              message: `Imbalance at '${node.key}' (BF = ${balance > 0 ? '+' + balance : balance}) → ${caseType} Case detected!`
+            });
+
+            // Execute rotation
+            this.rotationCount++;
+            if (caseType === 'LL') {
+              const rotated = this.rotateRight(node);
+              return rotated;
+            }
+            if (caseType === 'RR') {
+              const rotated = this.rotateLeft(node);
+              return rotated;
+            }
+            if (caseType === 'LR') {
+              node.left = this.rotateLeft(node.left);
+              const rotated = this.rotateRight(node);
+              return rotated;
+            }
+            if (caseType === 'RL') {
+              node.right = this.rotateRight(node.right);
+              const rotated = this.rotateLeft(node);
+              return rotated;
+            }
+          }
+
+          return node;
+        };
+
+        // First attach raw node so snapshot captures the exact tree before rebalancing
+        this.root = insertRec(this.root, key);
+
+        if (duplicateFound) {
+          snapshots.push({
+            tree: this.cloneTree(this.root),
+            highlightKey: key,
+            type: 'info',
+            message: `Skipped '${key}' — already exists in the AVL tree (BST keys are unique).`
+          });
+        } else {
+          const hadRotation = snapshots.some((s) => s.type === 'imbalance');
+          snapshots.push({
+            tree: this.cloneTree(this.root),
+            highlightKey: key,
+            type: hadRotation ? 'rotated' : 'inserted',
+            message: hadRotation
+              ? `Rotation complete! Tree is now balanced after inserting '${key}'.`
+              : `Inserted '${key}' — all Balance Factors remain within {-1, 0, +1}.`
+          });
+        }
+      }
+
+      deleteKey(key, logs) {
+        const minValueNode = (node) => {
+          let current = node;
+          while (current.left) current = current.left;
+          return current;
+        };
+
+        let found = false;
+        const deleteRec = (root, val) => {
+          if (!root) return root;
+
+          const cmp = this.compare(val, root.key);
+          if (cmp < 0) {
+            root.left = deleteRec(root.left, val);
+          } else if (cmp > 0) {
+            root.right = deleteRec(root.right, val);
+          } else {
+            found = true;
+            if (!root.left || !root.right) {
+              root = root.left ? root.left : root.right;
+            } else {
+              const temp = minValueNode(root.right);
+              root.key = temp.key;
+              root.right = deleteRec(root.right, temp.key);
+            }
+          }
+
+          if (!root) return root;
+
+          this.updateHeight(root);
+          const balance = this.getBalance(root);
+
+          // LL
+          if (balance > 1 && this.getBalance(root.left) >= 0) {
+            this.rotationCount++;
+            logs.push(`Deleted '${key}' → LL imbalance at '${root.key}' → Right Rotation.`);
+            return this.rotateRight(root);
+          }
+          // LR
+          if (balance > 1 && this.getBalance(root.left) < 0) {
+            this.rotationCount++;
+            logs.push(`Deleted '${key}' → LR imbalance at '${root.key}' → Left-Right Rotation.`);
+            root.left = this.rotateLeft(root.left);
+            return this.rotateRight(root);
+          }
+          // RR
+          if (balance < -1 && this.getBalance(root.right) <= 0) {
+            this.rotationCount++;
+            logs.push(`Deleted '${key}' → RR imbalance at '${root.key}' → Left Rotation.`);
+            return this.rotateLeft(root);
+          }
+          // RL
+          if (balance < -1 && this.getBalance(root.right) > 0) {
+            this.rotationCount++;
+            logs.push(`Deleted '${key}' → RL imbalance at '${root.key}' → Right-Left Rotation.`);
+            root.right = this.rotateRight(root.right);
+            return this.rotateLeft(root);
+          }
+
+          return root;
+        };
+
+        this.root = deleteRec(this.root, key);
+        return found;
+      }
+
+      cloneTree(node) {
+        if (!node) return null;
+        const copy = new AVLNode(node.key, node.uid);
+        copy.height = node.height;
+        copy.left = this.cloneTree(node.left);
+        copy.right = this.cloneTree(node.right);
+        return copy;
+      }
+
+      getInOrder(node = this.root, res = []) {
+        if (!node) return res;
+        this.getInOrder(node.left, res);
+        res.push(node.key);
+        this.getInOrder(node.right, res);
+        return res;
+      }
+
+      countNodes(node = this.root) {
+        if (!node) return 0;
+        return 1 + this.countNodes(node.left) + this.countNodes(node.right);
+      }
+    }
+
+    // Live Sandbox State
+    const avlEngine = new LiveAVLTree();
+    let tokenQueue = [];
+    let currentTokenIdx = 0;
+    let pendingSnapshots = [];
+    let activeDisplayTree = null;
+    let activeHighlightKey = null;
+    let activeImbalancedKey = null;
+    let autoPlayTimer = null;
+
+    function parseInputTokens(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) return [];
+      // If comma-separated or space-separated multi-character tokens, split into tokens
+      if (trimmed.includes(',') || /\s+/.test(trimmed)) {
+        return trimmed
+          .split(/[\s,]+/)
+          .filter(Boolean)
+          .map((tok) => (!isNaN(Number(tok)) ? Number(tok) : tok.toUpperCase()));
+      }
+      // Otherwise treat single word/string as character-by-character sequence
+      return trimmed.split('').map((ch) => (!isNaN(Number(ch)) ? Number(ch) : ch.toUpperCase()));
+    }
+
+    function appendLog(message, type = 'info') {
+      const logList = document.getElementById('operationLogList');
+      const badgeColors = {
+        inserted: 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200',
+        imbalance: 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 font-semibold',
+        rotated: 'border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 font-semibold',
+        info: 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300'
+      };
+
+      const item = document.createElement('div');
+      item.className = `log-entry-soft p-2.5 rounded-xl border ${badgeColors[type] || badgeColors.info} transition-all duration-500`;
+      item.textContent = message;
+      logList.prepend(item);
+
+      document.getElementById('currentActionText').textContent = message;
+    }
+
+    function renderTokenQueue() {
+      const container = document.getElementById('tokenQueueStrip');
+      if (tokenQueue.length === 0) {
+        container.innerHTML = `<span class="text-slate-400 italic">None</span>`;
+        return;
+      }
+
+      container.innerHTML = tokenQueue
+        .map((tok, idx) => {
+          let cls = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+          if (idx < currentTokenIdx) {
+            cls = 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 line-through opacity-75';
+          } else if (idx === currentTokenIdx) {
+            cls = 'bg-indigo-600 text-white border-indigo-600 shadow-sm scale-105';
+          }
+          return `<span class="px-2 py-0.5 rounded-md border font-mono font-bold text-xs transition-all ${cls}">${tok}</span>`;
+        })
+        .join('');
+    }
+
+    function loadSequenceFromInput() {
+      stopAutoPlay();
+      const raw = document.getElementById('avlSequenceInput').value;
+      const tokens = parseInputTokens(raw);
+      if (tokens.length === 0) return;
+
+      avlEngine.root = null;
+      avlEngine.rotationCount = 0;
+      tokenQueue = tokens;
+      currentTokenIdx = 0;
+      pendingSnapshots = [];
+      activeDisplayTree = null;
+      activeHighlightKey = null;
+      activeImbalancedKey = null;
+
+      document.getElementById('operationLogList').innerHTML = '';
+      appendLog(`Loaded sequence [${tokens.join(', ')}]. Click "Next Step" or "Auto Balance".`, 'info');
+      renderTokenQueue();
+      renderLiveAvlTree();
+    }
+
+    function executeNextStep() {
+      // If we have a buffered post-imbalance rotation snapshot, show it first!
+      if (pendingSnapshots.length > 0) {
+        const snap = pendingSnapshots.shift();
+        activeDisplayTree = snap.tree;
+        activeHighlightKey = snap.highlightKey || null;
+        activeImbalancedKey = snap.imbalancedKey || null;
+        appendLog(snap.message, snap.type);
+        renderLiveAvlTree();
+        return true;
+      }
+
+      if (currentTokenIdx >= tokenQueue.length) {
+        stopAutoPlay();
+        appendLog('All items in the sequence have been inserted and balanced!', 'rotated');
+        return false;
+      }
+
+      const nextVal = tokenQueue[currentTokenIdx];
+      currentTokenIdx++;
+      renderTokenQueue();
+
+      // Generate snapshots for inserting nextVal
+      const snapshots = [];
+      // To show pre-rotation tree accurately, temporarily insert without balancing first if needed
+      const prevRootClone = avlEngine.cloneTree(avlEngine.root);
+      avlEngine.insertWithSnapshots(nextVal, snapshots);
+
+      if (snapshots.length > 1 && snapshots[0].type === 'imbalance') {
+        // Show raw unbalanced insertion first so user sees why BF broke!
+        const rawUnbalanced = insertRawBST(prevRootClone, nextVal, avlEngine.compare.bind(avlEngine));
+        activeDisplayTree = rawUnbalanced;
+        activeHighlightKey = nextVal;
+        activeImbalancedKey = snapshots[0].imbalancedKey;
+        appendLog(`Inserted '${nextVal}' → ${snapshots[0].message}`, 'imbalance');
+        playTone('error');
+
+        // Queue the balanced result for the very next step
+        pendingSnapshots.push(snapshots[snapshots.length - 1]);
+        renderLiveAvlTree();
+      } else {
+        const snap = snapshots[0];
+        activeDisplayTree = snap.tree;
+        activeHighlightKey = snap.highlightKey;
+        activeImbalancedKey = null;
+        appendLog(snap.message, snap.type);
+        if (snap.type === 'rotated') {
+          playTone('rotate');
+          awardXP(10);
+        } else {
+          playTone('click');
+        }
+        renderLiveAvlTree();
+      }
+
+      return true;
+    }
+
+    // Helper to build raw unbalanced BST state for visual comparison right before rotation
+    function insertRawBST(node, val, cmpFn) {
+      if (!node) return new AVLNode(val);
+      const cmp = cmpFn(val, node.key);
+      if (cmp < 0) node.left = insertRawBST(node.left, val, cmpFn);
+      else if (cmp > 0) node.right = insertRawBST(node.right, val, cmpFn);
+      node.height = 1 + Math.max(node.left ? node.left.height : 0, node.right ? node.right.height : 0);
+      return node;
+    }
+
+    function toggleAutoPlay() {
+      if (autoPlayTimer) {
+        stopAutoPlay();
+        return;
+      }
+      if (currentTokenIdx >= tokenQueue.length && pendingSnapshots.length === 0) {
+        loadSequenceFromInput();
+      }
+      const intervalMs = Number(document.getElementById('playbackSpeedSelect').value) || 2400;
+      document.getElementById('autoPlayLabel').textContent = 'Pause';
+      executeNextStep();
+      autoPlayTimer = setInterval(() => {
+        const hasMore = executeNextStep();
+        if (!hasMore && pendingSnapshots.length === 0) {
+          stopAutoPlay();
+        }
+      }, intervalMs);
+    }
+
+    document.getElementById('playbackSpeedSelect').addEventListener('change', () => {
+      if (autoPlayTimer) {
+        stopAutoPlay();
+        toggleAutoPlay();
+      }
+    });
+
+    function stopAutoPlay() {
+      if (autoPlayTimer) {
+        clearInterval(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+      document.getElementById('autoPlayLabel').textContent = 'Auto Balance';
+    }
+
+    // Render the live AVL tree SVG using persistent keyed elements so nodes smoothly glide on rotations
+    function renderLiveAvlTree() {
+      const edgesLayer = document.getElementById('liveEdgesLayer');
+      const nodesLayer = document.getElementById('liveNodesLayer');
+      const emptyPrompt = document.getElementById('emptyTreePrompt');
+      const root = activeDisplayTree;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const totalNodes = avlEngine.countNodes(root);
+      const treeHeight = root ? root.height : 0;
+      const sortedArr = avlEngine.getInOrder(root, []);
+
+      document.getElementById('treeStatsBadge').textContent = `Nodes: ${totalNodes} | Height: ${treeHeight}`;
+      document.getElementById('rotationCountBadge').textContent = `Rotations: ${avlEngine.rotationCount}`;
+      document.getElementById('inOrderOutput').textContent = `In-Order (Sorted): [${sortedArr.join(', ')}]`;
+
+      if (!root) {
+        edgesLayer.innerHTML = '';
+        nodesLayer.innerHTML = '';
+        emptyPrompt.classList.remove('hidden');
+        return;
+      }
+      emptyPrompt.classList.add('hidden');
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const edgeColor = isDark ? '#475569' : '#cbd5e1';
+      const strokeBg = isDark ? '#0f172a' : '#ffffff';
+      const subTextColor = isDark ? '#94a3b8' : '#64748b';
+
+      // Assign coordinates via recursive layout
+      const positions = [];
+      const edges = [];
+      const width = 800;
+      const levelHeight = Math.min(78, 340 / Math.max(treeHeight, 1));
+
+      function layout(node, depth, xMin, xMax) {
+        if (!node) return;
+        const x = (xMin + xMax) / 2;
+        const y = 44 + depth * levelHeight;
+        const bf = avlEngine.getBalance(node);
+
+        positions.push({
+          uid: node.uid,
+          key: node.key,
+          height: node.height,
+          bf,
+          x,
+          y
+        });
+
+        if (node.left) {
+          const lx = (xMin + x) / 2;
+          const ly = 44 + (depth + 1) * levelHeight;
+          edges.push({ id: `${node.uid}->${node.left.uid}`, x1: x, y1: y, x2: lx, y2: ly });
+          layout(node.left, depth + 1, xMin, x);
+        }
+        if (node.right) {
+          const rx = (x + xMax) / 2;
+          const ry = 44 + (depth + 1) * levelHeight;
+          edges.push({ id: `${node.uid}->${node.right.uid}`, x1: x, y1: y, x2: rx, y2: ry });
+          layout(node.right, depth + 1, x, xMax);
+        }
+      }
+
+      layout(root, 0, 30, width - 30);
+
+      // 1. Reconcile Persistent Edges (smoothly transition x1, y1, x2, y2)
+      const activeEdgeIds = new Set(edges.map((e) => e.id));
+      Array.from(edgesLayer.children).forEach((el) => {
+        if (!activeEdgeIds.has(el.getAttribute('data-edge-id'))) {
+          el.remove();
+        }
+      });
+
+      edges.forEach((e) => {
+        let lineEl = edgesLayer.querySelector(`[data-edge-id="${e.id}"]`);
+        if (!lineEl) {
+          lineEl = document.createElementNS(SVG_NS, 'line');
+          lineEl.setAttribute('data-edge-id', e.id);
+          lineEl.setAttribute('class', 'tree-edge');
+          lineEl.setAttribute('stroke-width', '2.5');
+          lineEl.setAttribute('stroke-linecap', 'round');
+          lineEl.setAttribute('x1', e.x1);
+          lineEl.setAttribute('y1', e.y1);
+          lineEl.setAttribute('x2', e.x1);
+          lineEl.setAttribute('y2', e.y1);
+          lineEl.style.opacity = '0';
+          edgesLayer.appendChild(lineEl);
+
+          requestAnimationFrame(() => {
+            lineEl.style.opacity = '1';
+            lineEl.setAttribute('x2', e.x2);
+            lineEl.setAttribute('y2', e.y2);
+          });
+        } else {
+          lineEl.setAttribute('x1', e.x1);
+          lineEl.setAttribute('y1', e.y1);
+          lineEl.setAttribute('x2', e.x2);
+          lineEl.setAttribute('y2', e.y2);
+        }
+        lineEl.setAttribute('stroke', edgeColor);
+      });
+
+      // 2. Reconcile Persistent Keyed Nodes (smoothly glide via CSS transform)
+      const activeNodeUids = new Set(positions.map((p) => p.uid));
+      Array.from(nodesLayer.children).forEach((el) => {
+        if (!activeNodeUids.has(el.getAttribute('data-uid'))) {
+          el.remove();
+        }
+      });
+
+      positions.forEach((n) => {
+        const isImbalanced = Math.abs(n.bf) > 1 || n.key === activeImbalancedKey;
+        const isHighlighted = n.key === activeHighlightKey;
+
+        const fill = isImbalanced ? '#ef4444' : isHighlighted ? '#6366f1' : '#10b981';
+        const animClass = isImbalanced ? 'node-imbalanced' : isHighlighted ? 'node-highlight' : '';
+        const bfStr = n.bf > 0 ? `+${n.bf}` : `${n.bf}`;
+        const badgeFill = isImbalanced ? '#fee2e2' : '#dcfce7';
+        const badgeText = isImbalanced ? '#b91c1c' : '#15803d';
+
+        let gEl = nodesLayer.querySelector(`[data-uid="${n.uid}"]`);
+        if (!gEl) {
+          gEl = document.createElementNS(SVG_NS, 'g');
+          gEl.setAttribute('data-uid', n.uid);
+          gEl.style.opacity = '0';
+          // Start gently slightly above target coordinate so new nodes softly float in
+          gEl.setAttribute('transform', `translate(${n.x}, ${Math.max(20, n.y - 24)})`);
+
+          gEl.innerHTML = `
+            <circle class="tree-node-circle" cx="0" cy="0" r="22" stroke-width="3" />
+            <text class="node-key-text" x="0" y="5" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="14">${n.key}</text>
+            <rect class="tree-node-badge" x="14" y="-24" width="32" height="16" rx="6" />
+            <text class="node-bf-text" x="30" y="-13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5"></text>
+            <text class="node-h-text" x="0" y="34" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5"></text>
+          `;
+          nodesLayer.appendChild(gEl);
+
+          requestAnimationFrame(() => {
+            gEl.style.opacity = '1';
+            gEl.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+          });
+        } else {
+          gEl.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+        }
+
+        gEl.setAttribute('class', `tree-node-group ${animClass}`);
+
+        const circle = gEl.querySelector('.tree-node-circle');
+        circle.setAttribute('fill', fill);
+        circle.setAttribute('stroke', strokeBg);
+
+        gEl.querySelector('.node-key-text').textContent = n.key;
+
+        const badgeRect = gEl.querySelector('.tree-node-badge');
+        badgeRect.setAttribute('fill', badgeFill);
+
+        const bfEl = gEl.querySelector('.node-bf-text');
+        bfEl.setAttribute('fill', badgeText);
+        bfEl.textContent = `BF:${bfStr}`;
+
+        const hEl = gEl.querySelector('.node-h-text');
+        hEl.setAttribute('fill', subTextColor);
+        hEl.textContent = `h=${n.height}`;
+      });
+    }
+
+    // Event bindings for Slide 4
+    document.getElementById('btnLoadSequence').addEventListener('click', loadSequenceFromInput);
+    document.getElementById('btnNextStep').addEventListener('click', () => {
+      stopAutoPlay();
+      executeNextStep();
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', toggleAutoPlay);
+
+    document.getElementById('btnClearTree').addEventListener('click', () => {
+      stopAutoPlay();
+      avlEngine.root = null;
+      avlEngine.rotationCount = 0;
+      tokenQueue = [];
+      currentTokenIdx = 0;
+      pendingSnapshots = [];
+      activeDisplayTree = null;
+      activeHighlightKey = null;
+      activeImbalancedKey = null;
+      document.getElementById('operationLogList').innerHTML = '';
+      appendLog('Cleared tree and queue.', 'info');
+      renderTokenQueue();
+      renderLiveAvlTree();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('avlSequenceInput').value = btn.dataset.preset;
+        loadSequenceFromInput();
+      });
+    });
+
+    document.getElementById('btnInsertSingle').addEventListener('click', () => {
+      stopAutoPlay();
+      const raw = document.getElementById('singleNodeInput').value.trim();
+      if (!raw) return;
+      const val = !isNaN(Number(raw)) ? Number(raw) : raw.toUpperCase();
+      document.getElementById('singleNodeInput').value = '';
+
+      // Finish any pending snapshot first
+      while (pendingSnapshots.length > 0) executeNextStep();
+
+      const snapshots = [];
+      const prevRootClone = avlEngine.cloneTree(avlEngine.root);
+      avlEngine.insertWithSnapshots(val, snapshots);
+
+      if (snapshots.length > 1 && snapshots[0].type === 'imbalance') {
+        activeDisplayTree = insertRawBST(prevRootClone, val, avlEngine.compare.bind(avlEngine));
+        activeHighlightKey = val;
+        activeImbalancedKey = snapshots[0].imbalancedKey;
+        appendLog(`Inserted '${val}' → ${snapshots[0].message}`, 'imbalance');
+        pendingSnapshots.push(snapshots[snapshots.length - 1]);
+      } else {
+        activeDisplayTree = snapshots[0].tree;
+        activeHighlightKey = val;
+        activeImbalancedKey = null;
+        appendLog(snapshots[0].message, snapshots[0].type);
+      }
+      renderLiveAvlTree();
+    });
+
+    document.getElementById('btnDeleteSingle').addEventListener('click', () => {
+      stopAutoPlay();
+      const raw = document.getElementById('singleNodeInput').value.trim();
+      if (!raw) return;
+      const val = !isNaN(Number(raw)) ? Number(raw) : raw.toUpperCase();
+      document.getElementById('singleNodeInput').value = '';
+
+      pendingSnapshots = [];
+      const logs = [];
+      const deleted = avlEngine.deleteKey(val, logs);
+      activeDisplayTree = avlEngine.cloneTree(avlEngine.root);
+      activeHighlightKey = null;
+      activeImbalancedKey = null;
+
+      if (!deleted) {
+        appendLog(`Node '${val}' was not found in the AVL tree.`, 'info');
+      } else if (logs.length > 0) {
+        logs.forEach((l) => appendLog(l, 'rotated'));
+      } else {
+        appendLog(`Deleted '${val}' — tree remained balanced without rotations.`, 'inserted');
+      }
+      renderLiveAvlTree();
+    });
+
+    // =========================================================================
+    // 5. SLIDE 5: AVL ROTATION RESCUE ARENA GAME ENGINE
+    // =========================================================================
+    const gameChallenges = [
+      {
+        title: 'Word "CAT" — Inserted \'A\' after C → B',
+        answer: 'LL',
+        hint: 'Root C has BF = +2, and its left child B has BF = +1. Both lean to the LEFT!',
+        explanation: 'LL Case! Since C (+2) and B (+1) form a straight left-leaning line, a Single Right Rotation promotes B to the root.',
+        before: {
+          nodes: [
+            { id: 'C', val: 'C', x: 330, y: 65, bf: '+2', bad: true },
+            { id: 'B', val: 'B', x: 240, y: 155, bf: '+1', highlight: true },
+            { id: 'A', val: 'A', x: 150, y: 245, bf: '0' }
+          ],
+          edges: [['C', 'B'], ['B', 'A']]
+        },
+        after: {
+          nodes: [
+            { id: 'B', val: 'B', x: 270, y: 80, bf: '0', highlight: true },
+            { id: 'A', val: 'A', x: 175, y: 195, bf: '0' },
+            { id: 'C', val: 'C', x: 365, y: 195, bf: '0' }
+          ],
+          edges: [['B', 'A'], ['B', 'C']]
+        }
+      },
+      {
+        title: 'Word "DOG" — Inserted \'O\' after D → G',
+        answer: 'RL',
+        hint: 'Root D has BF = -2 (right-heavy), but its right child G has BF = +1 (left-heavy). That\'s a Right-Left zig-zag!',
+        explanation: 'RL Case! First rotate Right on G (turning D → O → G into a straight line), then rotate Left on D to crown O as root.',
+        before: {
+          nodes: [
+            { id: 'D', val: 'D', x: 210, y: 65, bf: '-2', bad: true },
+            { id: 'G', val: 'G', x: 330, y: 155, bf: '+1', highlight: true },
+            { id: 'O', val: 'O', x: 250, y: 245, bf: '0' }
+          ],
+          edges: [['D', 'G'], ['G', 'O']]
+        },
+        after: {
+          nodes: [
+            { id: 'O', val: 'O', x: 270, y: 80, bf: '0', highlight: true },
+            { id: 'D', val: 'D', x: 175, y: 195, bf: '0' },
+            { id: 'G', val: 'G', x: 365, y: 195, bf: '0' }
+          ],
+          edges: [['O', 'D'], ['O', 'G']]
+        }
+      },
+      {
+        title: 'Sequence [10, 20, 30] — Inserted 30',
+        answer: 'RR',
+        hint: 'Root 10 has BF = -2, and its right child 20 has BF = -1. Every step went RIGHT!',
+        explanation: 'RR Case! A single Left Rotation around 10 elevates 20 to the root and places 10 on its left.',
+        before: {
+          nodes: [
+            { id: '10', val: '10', x: 200, y: 65, bf: '-2', bad: true },
+            { id: '20', val: '20', x: 290, y: 155, bf: '-1', highlight: true },
+            { id: '30', val: '30', x: 380, y: 245, bf: '0' }
+          ],
+          edges: [['10', '20'], ['20', '30']]
+        },
+        after: {
+          nodes: [
+            { id: '20', val: '20', x: 270, y: 80, bf: '0', highlight: true },
+            { id: '10', val: '10', x: 175, y: 195, bf: '0' },
+            { id: '30', val: '30', x: 365, y: 195, bf: '0' }
+          ],
+          edges: [['20', '10'], ['20', '30']]
+        }
+      },
+      {
+        title: 'Word "ZEBRA" — Inserted \'R\' into Z → E',
+        answer: 'LR',
+        hint: 'Root Z has BF = +2 (left-heavy), while its left child E has BF = -1 (right-heavy).',
+        explanation: 'LR Case! Rotate Left on E first to straighten the left spine, then rotate Right on Z so R becomes the balanced root.',
+        before: {
+          nodes: [
+            { id: 'Z', val: 'Z', x: 330, y: 65, bf: '+2', bad: true },
+            { id: 'E', val: 'E', x: 210, y: 155, bf: '-1', highlight: true },
+            { id: 'R', val: 'R', x: 290, y: 245, bf: '0' }
+          ],
+          edges: [['Z', 'E'], ['E', 'R']]
+        },
+        after: {
+          nodes: [
+            { id: 'R', val: 'R', x: 270, y: 80, bf: '0', highlight: true },
+            { id: 'E', val: 'E', x: 175, y: 195, bf: '0' },
+            { id: 'Z', val: 'Z', x: 365, y: 195, bf: '0' }
+          ],
+          edges: [['R', 'E'], ['R', 'Z']]
+        }
+      },
+      {
+        title: 'Word "MANGO" — Inserted \'G\' (Subtree Imbalance)',
+        answer: 'LL',
+        hint: 'Look at the red node \'N\' (BF = +2): its left child \'M\' has BF = +1 and new node \'G\' is on M\'s left.',
+        explanation: 'LL Case at subtree root N! A Single Right Rotation around N lifts M into N\'s spot while keeping A as root.',
+        before: {
+          nodes: [
+            { id: 'A', val: 'A', x: 165, y: 50, bf: '-2', highlight: true },
+            { id: 'N', val: 'N', x: 350, y: 115, bf: '+2', bad: true },
+            { id: 'M', val: 'M', x: 265, y: 190, bf: '+1' },
+            { id: 'G', val: 'G', x: 185, y: 260, bf: '0' }
+          ],
+          edges: [['A', 'N'], ['N', 'M'], ['M', 'G']]
+        },
+        after: {
+          nodes: [
+            { id: 'A', val: 'A', x: 165, y: 55, bf: '-2', highlight: true },
+            { id: 'M', val: 'M', x: 315, y: 135, bf: '0' },
+            { id: 'G', val: 'G', x: 230, y: 235, bf: '0' },
+            { id: 'N', val: 'N', x: 400, y: 235, bf: '0' }
+          ],
+          edges: [['A', 'M'], ['M', 'G'], ['M', 'N']]
+        }
+      },
+      {
+        title: 'Word "PYTHON" — Inserted \'O\' into P → Y → T',
+        answer: 'LR',
+        hint: 'Look at the red node \'T\' (BF = +2) or \'P\' (BF = -2): O went right of P, left of Y, left of T — at P → Y → T it\'s an RL zig-zag!',
+        explanation: 'RL Case! P (-2) → Y (+1) → T forms a Right-Left zig-zag. Double rotation promotes T to balance the tree.',
+        before: {
+          nodes: [
+            { id: 'P', val: 'P', x: 205, y: 65, bf: '-2', bad: true },
+            { id: 'Y', val: 'Y', x: 345, y: 155, bf: '+1', highlight: true },
+            { id: 'T', val: 'T', x: 255, y: 245, bf: '0' }
+          ],
+          edges: [['P', 'Y'], ['Y', 'T']]
+        },
+        after: {
+          nodes: [
+            { id: 'T', val: 'T', x: 270, y: 80, bf: '0', highlight: true },
+            { id: 'P', val: 'P', x: 175, y: 195, bf: '0' },
+            { id: 'Y', val: 'Y', x: 365, y: 195, bf: '0' }
+          ],
+          edges: [['T', 'P'], ['T', 'Y']]
+        }
+      }
+    ];
+
+    let gameRound = 0;
+    let gameScore = 0;
+    let gameStreak = 0;
+    let gameSolvedCurrent = false;
+    let lastGameRoundRendered = -1;
+
+    function renderGameRound(isSolved = false) {
+      const challenge = gameChallenges[gameRound];
+      const state = isSolved ? challenge.after : challenge.before;
+      const isDark = document.documentElement.classList.contains('dark');
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      document.getElementById('gameRoundText').textContent = `${gameRound + 1} / ${gameChallenges.length}`;
+      document.getElementById('gameScoreText').textContent = gameScore;
+      document.getElementById('gameStreakText').textContent = `${gameStreak} 🔥`;
+      document.getElementById('gamePromptHeader').textContent = isSolved
+        ? `✅ Balanced! ${challenge.answer} Rotation Applied`
+        : challenge.title;
+
+      const edgesLayer = document.getElementById('gameEdgesLayer');
+      const nodesLayer = document.getElementById('gameNodesLayer');
+      const edgeColor = isDark ? '#475569' : '#cbd5e1';
+      const strokeBg = isDark ? '#0f172a' : '#ffffff';
+
+      if (lastGameRoundRendered !== gameRound) {
+        edgesLayer.innerHTML = '';
+        nodesLayer.innerHTML = '';
+        lastGameRoundRendered = gameRound;
+      }
+
+      state.edges.forEach(([uId, vId], idx) => {
+        const u = state.nodes.find((n) => n.id === uId);
+        const v = state.nodes.find((n) => n.id === vId);
+        if (!u || !v) return;
+        let lineEl = edgesLayer.querySelector(`[data-g-edge="${idx}"]`);
+        if (!lineEl) {
+          lineEl = document.createElementNS(SVG_NS, 'line');
+          lineEl.setAttribute('data-g-edge', idx);
+          lineEl.setAttribute('class', 'tree-edge');
+          lineEl.setAttribute('stroke-width', '3');
+          lineEl.setAttribute('stroke-linecap', 'round');
+          edgesLayer.appendChild(lineEl);
+        }
+        lineEl.setAttribute('x1', u.x);
+        lineEl.setAttribute('y1', u.y);
+        lineEl.setAttribute('x2', v.x);
+        lineEl.setAttribute('y2', v.y);
+        lineEl.setAttribute('stroke', edgeColor);
+      });
+
+      state.nodes.forEach((n) => {
+        const fill = n.bad ? '#ef4444' : n.highlight ? '#6366f1' : '#10b981';
+        const animCls = n.bad ? 'node-imbalanced' : n.highlight ? 'node-highlight' : '';
+        const badgeBg = n.bad ? '#fee2e2' : '#dcfce7';
+        const badgeColor = n.bad ? '#b91c1c' : '#15803d';
+
+        let gEl = nodesLayer.querySelector(`[data-g-node="${n.id}"]`);
+        if (!gEl) {
+          gEl = document.createElementNS(SVG_NS, 'g');
+          gEl.setAttribute('data-g-node', n.id);
+          gEl.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+          gEl.innerHTML = `
+            <circle class="tree-node-circle" cx="0" cy="0" r="24" stroke-width="3" />
+            <text x="0" y="6" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="15">${n.val}</text>
+            <rect class="tree-node-badge" x="15" y="-25" width="34" height="17" rx="6" />
+            <text class="g-bf-text" x="32" y="-13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10"></text>
+          `;
+          nodesLayer.appendChild(gEl);
+        }
+
+        gEl.setAttribute('class', `tree-node-group ${animCls}`);
+        gEl.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+        gEl.querySelector('.tree-node-circle').setAttribute('fill', fill);
+        gEl.querySelector('.tree-node-circle').setAttribute('stroke', strokeBg);
+        gEl.querySelector('.tree-node-badge').setAttribute('fill', badgeBg);
+        const bfTxt = gEl.querySelector('.g-bf-text');
+        bfTxt.setAttribute('fill', badgeColor);
+        bfTxt.textContent = n.bf;
+      });
+    }
+
+    function resetGameUIForRound() {
+      gameSolvedCurrent = false;
+      document.getElementById('gameHintBox').classList.add('hidden');
+      document.getElementById('btnGameNextRound').disabled = true;
+      document.getElementById('btnGameNextRound').textContent =
+        gameRound === gameChallenges.length - 1 ? 'Finish & Claim Champion Badge 🏆' : 'Next Challenge →';
+      document.getElementById('gameFeedbackBanner').className =
+        'p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3';
+      document.getElementById('gameFeedbackBanner').textContent =
+        'Examine the red node\'s Balance Factor and the path to the newly inserted node, then pick the matching rotation!';
+
+      document.querySelectorAll('.game-choice-btn').forEach((btn) => {
+        btn.disabled = false;
+        btn.className =
+          'game-choice-btn group p-3.5 rounded-xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 text-left transition-all duration-300 shadow-sm hover:-translate-y-0.5';
+      });
+      renderGameRound(false);
+    }
+
+    document.querySelectorAll('.game-choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (gameSolvedCurrent) return;
+        const picked = btn.dataset.choice;
+        const challenge = gameChallenges[gameRound];
+        const feedback = document.getElementById('gameFeedbackBanner');
+
+        if (picked === challenge.answer) {
+          gameSolvedCurrent = true;
+          gameStreak++;
+          const bonus = 50 + (gameStreak - 1) * 10;
+          gameScore += bonus;
+          awardXP(bonus);
+          playTone('success');
+
+          btn.className =
+            'game-choice-btn p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border-2 border-emerald-500 text-left transition-all duration-300 shadow-md';
+          document.querySelectorAll('.game-choice-btn').forEach((b) => (b.disabled = true));
+
+          feedback.className =
+            'p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed mb-3 font-medium';
+          feedback.innerHTML = `🎉 <strong>Spot on! (+${bonus} XP)</strong> ${challenge.explanation}`;
+          document.getElementById('btnGameNextRound').disabled = false;
+          renderGameRound(true);
+        } else {
+          gameStreak = 0;
+          document.getElementById('gameStreakText').textContent = `0 🔥`;
+          playTone('error');
+          btn.className =
+            'game-choice-btn p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-500 text-left transition-all duration-300 opacity-75';
+          btn.disabled = true;
+          feedback.className =
+            'p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 leading-relaxed mb-3 font-medium';
+          feedback.textContent = `Not quite! ${picked} won't fix this spine. Check the sign of the red node's BF (+2 = Left heavy, -2 = Right heavy) and try again!`;
+        }
+      });
+    });
+
+    document.getElementById('btnGameHint').addEventListener('click', () => {
+      const hintBox = document.getElementById('gameHintBox');
+      hintBox.textContent = `💡 Hint: ${gameChallenges[gameRound].hint}`;
+      hintBox.classList.remove('hidden');
+      playTone('click');
+    });
+
+    document.getElementById('btnGameNextRound').addEventListener('click', () => {
+      if (gameRound < gameChallenges.length - 1) {
+        gameRound++;
+        resetGameUIForRound();
+        playTone('click');
+      } else {
+        awardXP(100, 'arena_champion');
+        playTone('success');
+        const feedback = document.getElementById('gameFeedbackBanner');
+        feedback.className =
+          'p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-300 dark:border-indigo-700 text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed mb-3 font-semibold';
+        feedback.innerHTML = `🏆 <strong>Arena Mastered!</strong> Final Score: <strong>${gameScore} pts</strong> (+100 XP Champion Bonus). Click <strong>New Challenge</strong> to play again!`;
+        document.getElementById('btnGameNextRound').disabled = true;
+      }
+    });
+
+    document.getElementById('btnRestartGame').addEventListener('click', () => {
+      gameRound = 0;
+      gameScore = 0;
+      gameStreak = 0;
+      lastGameRoundRendered = -1;
+      resetGameUIForRound();
+      playTone('click');
+    });
+
+    // =========================================================================
+    // 6. INITIALIZE ALL SLIDES ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      goToSlide(0);
+      renderSlide1Demo('balanced');
+      selectRotationCase('LL');
+      loadSequenceFromInput();
+      resetGameUIForRound();
+    });
+  </script>
+</body>
+</html>
